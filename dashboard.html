@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2a2a2a;
+            --bg-tertiary: #3a3a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --border-color: #404040;
+            --green: #10b981;
+            --red: #ef4444;
+            --yellow: #f59e0b;
+            --blue: #3b82f6;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+        
+        .top-bar {
+            position: sticky;
+            top: 0;
+            background: var(--bg-secondary);
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .top-bar label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .top-bar input[type="text"] {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: 4px;
+            width: 300px;
+        }
+        
+        .top-bar input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .top-bar select {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: 4px;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            height: calc(100vh - 60px);
+        }
+        
+        .left-column, .right-column {
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .left-column {
+            border-right: 1px solid var(--border-color);
+        }
+        
+        .panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--text-secondary);
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: var(--blue);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+        
+        .btn-danger {
+            background: var(--red);
+            color: white;
+        }
+        
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+        
+        .account-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .account-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+        
+        .account-name {
+            font-weight: 500;
+        }
+        
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .status-online {
+            background: var(--green);
+            color: white;
+        }
+
+        .status-ready {
+            background: var(--green);
+            color: white;
+        }
+        
+        .status-loading {
+            background: var(--yellow);
+            color: black;
+        }
+        
+        .status-error {
+            background: var(--red);
+            color: white;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        th {
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 12px;
+        }
+        
+        .ask-row {
+            color: var(--red);
+        }
+        
+        .bid-row {
+            color: var(--green);
+        }
+        
+        .order-BUY {
+            color: var(--green);
+        }
+        
+        .order-SELL {
+            color: var(--red);
+        }
+        
+        .orderbook-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .orderbook-side {
+            background: var(--bg-tertiary);
+            padding: 12px;
+            border-radius: 4px;
+        }
+        
+        .orderbook-side h4 {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .last-price {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+        
+        #depthChart {
+            max-height: 300px;
+        }
+        
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .toast {
+            padding: 12px 16px;
+            border-radius: 6px;
+            color: white;
+            font-weight: 500;
+            animation: slideIn 0.3s ease-out;
+            min-width: 250px;
+        }
+        
+        .toast-success {
+            background: var(--green);
+        }
+        
+        .toast-error {
+            background: var(--red);
+        }
+        
+        .toast-info {
+            background: var(--blue);
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <label>
+            Event GUID:
+            <input type="text" id="parentEventGuid" placeholder="Parent event_guid">
+        </label>
+        <label>
+            Sub-Event GUID:
+            <input type="text" id="eventGuid" placeholder="sub_event_guid">
+        </label>
+        <button class="btn btn-primary btn-small" onclick="fetchOrderBook()">Load</button>
+        <label>
+            <input type="checkbox" id="autoRefresh">
+            Auto Refresh
+        </label>
+        <label>
+            Interval:
+            <select id="refreshInterval">
+                <option value="3000">3s</option>
+                <option value="5000" selected>5s</option>
+                <option value="10000">10s</option>
+            </select>
+        </label>
+        <span id="lastRefresh" style="color: var(--text-secondary); margin-left: auto;"></span>
+    </div>
+    
+    <div class="main-grid">
+        <div class="left-column">
+            <div class="panel">
+                <div class="panel-title">Account Manager</div>
+                <div class="form-group">
+                    <label>Account Name</label>
+                    <input type="text" id="jwtName" placeholder="My Account">
+                </div>
+                <div class="form-group">
+                    <label>JWT Token</label>
+                    <input type="text" id="jwtToken" placeholder="Paste JWT token">
+                </div>
+                <button class="btn btn-primary" onclick="addAccountByToken()">Add Account</button>
+                <div style="margin-top: 16px;">
+                    <div class="panel-title" style="font-size: 14px;">Accounts</div>
+                    <div class="account-list" id="accountList"></div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">Order Book</div>
+                <div class="last-price" id="lastPrice">--</div>
+                <div class="orderbook-grid">
+                    <div class="orderbook-side">
+                        <h4>YES</h4>
+                        <div id="yesOrderbook"></div>
+                    </div>
+                    <div class="orderbook-side">
+                        <h4>NO</h4>
+                        <div id="noOrderbook"></div>
+                    </div>
+                </div>
+                <canvas id="depthChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="right-column">
+            <div class="panel">
+                <div class="panel-title">Quick Order</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label>Account</label>
+                        <select id="orderAccount"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Outcome</label>
+                        <select id="orderOutcome">
+                            <option value="YES">YES</option>
+                            <option value="NO">NO</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Side</label>
+                        <select id="orderSide">
+                            <option value="BUY">BUY</option>
+                            <option value="SELL">SELL</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select id="orderType" onchange="onOrderTypeChange()">
+                            <option value="limit">LIMIT</option>
+                            <option value="market">MARKET</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="priceField">
+                        <label>Price (0-1)</label>
+                        <input type="number" id="orderPrice" step="0.01" min="0.01" max="0.99" placeholder="0.50">
+                    </div>
+                    <div class="form-group" id="sizeField">
+                        <label>Size (shares)</label>
+                        <input type="number" id="orderSize" step="1" placeholder="100">
+                    </div>
+                    <div class="form-group" id="amountField" style="display:none;">
+                        <label>Amount (spend)</label>
+                        <input type="number" id="orderAmount" step="0.01" placeholder="60">
+                    </div>
+                    <div class="form-group">
+                        <label>Expiry (optional)</label>
+                        <input type="datetime-local" id="orderExpiry">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="placeOrder()" style="margin-top: 12px; width: 100%;">Place Order</button>
+            </div>
+            
+            <div id="accountPanels"></div>
+        </div>
+    </div>
+    
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <script>
+        // API Configuration
+        const API_BASE = 'https://eventapi.roothashpay.com';
+        
+        // Application State
+        const AppState = {
+            eventGuid: '',
+            parentEventGuid: '',
+            autoRefresh: false,
+            refreshInterval: 5000,
+            accounts: new Map(),
+            orderBook: null,
+            refreshTimer: null,
+            depthChart: null
+        };
+        
+        // Utility: Show Toast Notification
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+        
+        // API Layer
+        async function apiFetch(endpoint, options = {}) {
+            try {
+                const url = `${API_BASE}${endpoint}`;
+                console.log('API Request:', url, options);
+
+                const response = await fetch(url, {
+                    ...options,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('API Error Response:', errorText);
+                    let errorMessage = `HTTP ${response.status}`;
+                    try {
+                        const errorJson = JSON.parse(errorText);
+                        errorMessage = errorJson.message || errorJson.error || errorMessage;
+                    } catch (e) {
+                        errorMessage = errorText || errorMessage;
+                    }
+                    throw new Error(errorMessage);
+                }
+
+                const data = await response.json();
+                console.log('API Response:', data);
+                return data;
+            } catch (error) {
+                console.error('API Error:', error);
+                showToast(`API Error: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+        
+        async function apiGetBalances(token) {
+            return await apiFetch('/api/v1/user/balances', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({})
+            });
+        }
+        
+        async function apiGetOrderBook(subEventGuid, token = null) {
+            const headers = {};
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            return await apiFetch('/api/v1/order/book', {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({
+                    event_guid: AppState.parentEventGuid,
+                    sub_event_guid: subEventGuid,
+                    side: 'all'
+                })
+            });
+        }
+        
+        async function apiGetOpenOrders(token, subEventGuid) {
+            return await apiFetch('/api/v1/order/open', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({
+                    event_guid: AppState.parentEventGuid,
+                    sub_event_guid: subEventGuid,
+                    page: 1,
+                    page_size: 100
+                })
+            });
+        }
+
+        async function apiPlaceOrder(token, payload) {
+            return await apiFetch('/api/v1/order/make', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            });
+        }
+
+        async function apiCancelOrder(token, orderGuid) {
+            return await apiFetch('/api/v1/order/cancel', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({
+                    order_guid: orderGuid
+                })
+            });
+        }
+
+        async function apiGetPositions(token) {
+            return await apiFetch('/api/v1/user/positions', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({
+                    page: 1,
+                    page_size: 100
+                })
+            });
+        }
+
+        async function apiGetOrderHistory(token) {
+            return await apiFetch('/api/v1/order/history', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({
+                    page: 1,
+                    page_size: 100
+                })
+            });
+        }
+        
+        // Account Management
+        function addAccountByToken() {
+            const name = document.getElementById('jwtName').value.trim();
+            const token = document.getElementById('jwtToken').value.trim();
+
+            if (!name || !token) {
+                showToast('Please enter account name and token', 'error');
+                return;
+            }
+
+            const id = Date.now().toString();
+            const account = {
+                id,
+                name,
+                token,
+                balances: null,
+                openOrders: null,
+                status: 'ready',
+                error: null
+            };
+
+            AppState.accounts.set(id, account);
+            renderAccountList();
+            updateOrderAccountSelect();
+            saveConfig();
+
+            document.getElementById('jwtName').value = '';
+            document.getElementById('jwtToken').value = '';
+
+            showToast(`${name} added. Click Refresh to load data.`, 'success');
+        }
+
+        function removeAccount(id) {
+            AppState.accounts.delete(id);
+            renderAccountList();
+            renderAccountPanels();
+            updateOrderAccountSelect();
+            saveConfig();
+        }
+        
+        async function fetchAccountData(id) {
+            const account = AppState.accounts.get(id);
+            if (!account || !account.token) return;
+
+            account.status = 'loading';
+            renderAccountList();
+
+            try {
+                const promises = [];
+
+                // Fetch open orders
+                if (AppState.eventGuid) {
+                    promises.push(
+                        apiGetOpenOrders(account.token, AppState.eventGuid)
+                            .then(response => response.data || response)
+                            .catch(() => ({ orders: [] }))
+                    );
+                } else {
+                    promises.push(Promise.resolve({ orders: [] }));
+                }
+
+                // Fetch balances
+                promises.push(
+                    apiGetBalances(account.token)
+                        .then(response => response.data || response)
+                        .catch(() => null)
+                );
+
+                // Fetch positions
+                promises.push(
+                    apiGetPositions(account.token)
+                        .then(response => response.data || response)
+                        .catch(() => ({ list: [] }))
+                );
+
+                // Fetch order history
+                promises.push(
+                    apiGetOrderHistory(account.token)
+                        .then(response => response.data || response)
+                        .catch(() => ({ orders: [] }))
+                );
+
+                const [openOrdersData, balances, positionsData, historyData] = await Promise.all(promises);
+
+                account.openOrders = openOrdersData.orders || openOrdersData.list || openOrdersData || [];
+                account.balances = balances;
+                account.positions = positionsData.list || positionsData || [];
+                account.orderHistory = historyData.orders || historyData.list || historyData || [];
+                account.status = 'ready';
+                account.error = null;
+
+                renderAccountList();
+                renderAccountPanels();
+                showToast(`${account.name} data loaded`, 'success');
+            } catch (error) {
+                account.status = 'error';
+                account.error = error.message;
+                renderAccountList();
+            }
+        }
+        
+        function renderAccountList() {
+            const container = document.getElementById('accountList');
+            if (AppState.accounts.size === 0) {
+                container.innerHTML = '<div class="empty-state">No accounts added</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            AppState.accounts.forEach(account => {
+                const item = document.createElement('div');
+                item.className = 'account-item';
+
+                const statusClass = account.status === 'ready' ? 'status-ready' :
+                                   account.status === 'loading' ? 'status-loading' : 'status-error';
+
+                item.innerHTML = `
+                    <div>
+                        <div class="account-name">${account.name}</div>
+                        <span class="status-badge ${statusClass}">${account.status}</span>
+                    </div>
+                    <div style="display: flex; gap: 4px;">
+                        <button class="btn btn-primary btn-small" onclick="fetchAccountData('${account.id}')">Refresh</button>
+                        <button class="btn btn-danger btn-small" onclick="removeAccount('${account.id}')">Remove</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        // Order Book
+        async function fetchOrderBook() {
+            if (!AppState.parentEventGuid || !AppState.eventGuid) {
+                showToast('Please enter both Event GUID and Sub-Event GUID', 'error');
+                return;
+            }
+
+            try {
+                // Try to get a token from any available account
+                let token = null;
+                for (const [id, account] of AppState.accounts) {
+                    if (account.token) {
+                        token = account.token;
+                        break;
+                    }
+                }
+
+                const data = await apiGetOrderBook(AppState.eventGuid, token);
+
+                // Check if response has the expected structure
+                if (data && data.data) {
+                    AppState.orderBook = data.data;
+                } else {
+                    AppState.orderBook = data;
+                }
+
+                renderOrderBook();
+                showToast('Orderbook loaded', 'success');
+            } catch (error) {
+                console.error('Failed to fetch order book:', error);
+                showToast(`Failed to load orderbook: ${error.message}`, 'error');
+                // Clear orderbook display on error
+                document.getElementById('yesOrderbook').innerHTML = '<div class="empty-state">Failed to load</div>';
+                document.getElementById('noOrderbook').innerHTML = '<div class="empty-state">Failed to load</div>';
+            }
+        }
+        
+        function renderOrderBook() {
+            if (!AppState.orderBook) return;
+
+            // API returns structure: { yes: { asks: [], bids: [], last_trade_price: "" }, no: { asks: [], bids: [], last_trade_price: "" } }
+            const yesData = AppState.orderBook.yes || {};
+            const noData = AppState.orderBook.no || {};
+
+            // Sort: Asks high to low (cheapest at bottom), Bids high to low (most expensive at bottom)
+            const yesAsks = (yesData.asks || []).sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+            const yesBids = (yesData.bids || []).sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+            const noAsks = (noData.asks || []).sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+            const noBids = (noData.bids || []).sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+
+            // Update last price (use YES last trade price as default)
+            const lastPrice = yesData.last_trade_price || noData.last_trade_price;
+            document.getElementById('lastPrice').textContent = lastPrice ? `$${lastPrice}` : '--';
+
+            // Render YES orderbook with clear separation
+            const yesHtml = (yesAsks.length > 0 || yesBids.length > 0) ? `
+                <table>
+                    <thead><tr><th>Side</th><th>Price</th><th>Quantity</th></tr></thead>
+                    <tbody>
+                        ${yesAsks.map(o => `<tr class="ask-row"><td>ASK</td><td>$${o.price}</td><td>${o.quantity || o.shares || o.size || 0}</td></tr>`).join('')}
+                        ${yesBids.map(o => `<tr class="bid-row"><td>BID</td><td>$${o.price}</td><td>${o.quantity || o.shares || o.size || 0}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            ` : '<div class="empty-state">No orders</div>';
+            document.getElementById('yesOrderbook').innerHTML = yesHtml;
+
+            // Render NO orderbook with clear separation
+            const noHtml = (noAsks.length > 0 || noBids.length > 0) ? `
+                <table>
+                    <thead><tr><th>Side</th><th>Price</th><th>Quantity</th></tr></thead>
+                    <tbody>
+                        ${noAsks.map(o => `<tr class="ask-row"><td>ASK</td><td>$${o.price}</td><td>${o.quantity || o.shares || o.size || 0}</td></tr>`).join('')}
+                        ${noBids.map(o => `<tr class="bid-row"><td>BID</td><td>$${o.price}</td><td>${o.quantity || o.shares || o.size || 0}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            ` : '<div class="empty-state">No orders</div>';
+            document.getElementById('noOrderbook').innerHTML = noHtml;
+
+            // Combine all bids and asks for depth chart
+            const allBids = [...yesBids, ...noBids];
+            const allAsks = [...yesAsks, ...noAsks];
+            renderDepthChart(allBids, allAsks);
+        }
+        
+        function renderDepthChart(bids, asks) {
+            const ctx = document.getElementById('depthChart').getContext('2d');
+
+            // Skip if no data
+            if (!bids || !asks || (bids.length === 0 && asks.length === 0)) {
+                if (AppState.depthChart) {
+                    AppState.depthChart.data.datasets[0].data = [];
+                    AppState.depthChart.data.datasets[1].data = [];
+                    AppState.depthChart.update();
+                }
+                return;
+            }
+
+            // Calculate cumulative volumes
+            const bidsSorted = [...bids].sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+            const asksSorted = [...asks].sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
+
+            let cumBidVol = 0;
+            const bidData = bidsSorted.map(o => {
+                const size = parseFloat(o.quantity || o.shares || o.size || 0);
+                cumBidVol += size;
+                return { x: parseFloat(o.price), y: cumBidVol };
+            }).reverse();
+
+            let cumAskVol = 0;
+            const askData = asksSorted.map(o => {
+                const size = parseFloat(o.quantity || o.shares || o.size || 0);
+                cumAskVol += size;
+                return { x: parseFloat(o.price), y: cumAskVol };
+            });
+
+            if (AppState.depthChart) {
+                AppState.depthChart.data.datasets[0].data = bidData;
+                AppState.depthChart.data.datasets[1].data = askData;
+                AppState.depthChart.update();
+            } else {
+                AppState.depthChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'Bids',
+                                data: bidData,
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                fill: true,
+                                stepped: true
+                            },
+                            {
+                                label: 'Asks',
+                                data: askData,
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                fill: true,
+                                stepped: true
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                title: { display: true, text: 'Price', color: '#b0b0b0' },
+                                ticks: { color: '#b0b0b0' },
+                                grid: { color: '#404040' }
+                            },
+                            y: {
+                                title: { display: true, text: 'Cumulative Volume', color: '#b0b0b0' },
+                                ticks: { color: '#b0b0b0' },
+                                grid: { color: '#404040' }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                labels: { color: '#b0b0b0' }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        
+        // Account Panels
+        function renderAccountPanels() {
+            const container = document.getElementById('accountPanels');
+            container.innerHTML = '';
+
+            AppState.accounts.forEach(account => {
+                if (account.status !== 'ready') return;
+                
+                const panel = document.createElement('div');
+                panel.className = 'panel';
+                
+                const balancesHtml = account.balances ? `
+                    <table>
+                        <thead><tr><th>Currency</th><th>Cash</th><th>Portfolio</th><th>Bid Rate</th><th>Ask Rate</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td>${account.balances.currency_code || 'N/A'}</td>
+                                <td>${account.balances.cash || '0'}</td>
+                                <td>${account.balances.portfolio || '0'}</td>
+                                <td>${account.balances.bid_rate || 'N/A'}</td>
+                                <td>${account.balances.ask_rate || 'N/A'}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                ` : '<div class="empty-state">No balances</div>';
+
+                const ordersHtml = account.openOrders && account.openOrders.length > 0 ? `
+                    <table>
+                        <thead><tr><th>Outcome</th><th>Side</th><th>Type</th><th>Price</th><th>Size</th><th>Dealt Size</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody>
+                            ${account.openOrders.map(o => {
+                                const price = parseFloat(o.price || 0);
+                                return `<tr>
+                                    <td>${(o.outcome || '').toUpperCase()}</td>
+                                    <td class="order-${(o.side || '').toUpperCase()}">${(o.side || '').toUpperCase()}</td>
+                                    <td>${(o.order_type || '').toUpperCase()}</td>
+                                    <td>${price > 0 ? '$' + price.toFixed(4) : '-'}</td>
+                                    <td>${parseFloat(o.size || o.shares || 0).toFixed(2)}</td>
+                                    <td>${parseFloat(o.dealed_size || 0).toFixed(2)}</td>
+                                    <td>${o.status || '-'}</td>
+                                    <td><button class="btn btn-danger btn-small" onclick="cancelOrder('${account.id}', '${o.order_guid}')">Cancel</button></td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                ` : '<div class="empty-state">No open orders</div>';
+
+                const positionsHtml = account.positions && account.positions.length > 0 ? `
+                    <table>
+                        <thead><tr><th>Event</th><th>Outcome</th><th>Shares</th><th>Avg Price</th><th>Current Price</th><th>P&L</th></tr></thead>
+                        <tbody>
+                            ${account.positions.map(p => `
+                                <tr>
+                                    <td>${p.sub_event_name || p.event_name || 'N/A'}</td>
+                                    <td>${(p.outcome || '').toUpperCase()}</td>
+                                    <td>${p.shares || '0'}</td>
+                                    <td>$${p.avg_price || 'N/A'}</td>
+                                    <td>$${p.current_price || 'N/A'}</td>
+                                    <td style="color: ${parseFloat(p.profit_loss || 0) >= 0 ? 'var(--green)' : 'var(--red)'}">${p.profit_loss || '0'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                ` : '<div class="empty-state">No positions</div>';
+
+                const historyHtml = account.orderHistory && account.orderHistory.length > 0 ? `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Outcome</th><th>Side</th><th>Type</th>
+                                <th>Price</th><th>Size</th>
+                                <th>Dealt Price</th><th>Dealt Size</th><th>Cost</th>
+                                <th>Status</th><th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${account.orderHistory.map(o => {
+                                const statusColor = o.status === 'FULLY_FILLED' ? 'var(--green)' :
+                                                   o.status === 'PENDING' ? 'var(--yellow)' :
+                                                   o.status === 'CANCELLED' ? 'var(--text-secondary)' : 'var(--text-primary)';
+                                const price = parseFloat(o.price || 0);
+                                const dealedPrice = parseFloat(o.dealed_price || 0);
+                                return `<tr>
+                                    <td>${(o.outcome || '').toUpperCase()}</td>
+                                    <td class="order-${(o.side || '').toUpperCase()}">${(o.side || '').toUpperCase()}</td>
+                                    <td>${(o.order_type || '').toUpperCase()}</td>
+                                    <td>${price > 0 ? '$' + price.toFixed(4) : '-'}</td>
+                                    <td>${parseFloat(o.size || 0).toFixed(2)}</td>
+                                    <td>${dealedPrice > 0 ? '$' + dealedPrice.toFixed(4) : '-'}</td>
+                                    <td>${parseFloat(o.dealed_size || 0).toFixed(2)}</td>
+                                    <td>${parseFloat(o.dealed_cost || 0).toFixed(4)}</td>
+                                    <td style="color:${statusColor}">${o.status || '-'}</td>
+                                    <td>${o.created_at || '-'}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                ` : '<div class="empty-state">No order history</div>';
+
+                panel.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div class="panel-title">${account.name}</div>
+                        <button class="btn btn-primary btn-small" onclick="fetchAccountData('${account.id}')">Refresh</button>
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <h4 style="margin-bottom: 8px;">Balances</h4>
+                        ${balancesHtml}
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <h4 style="margin-bottom: 8px;">Positions</h4>
+                        ${positionsHtml}
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <h4 style="margin-bottom: 8px;">Open Orders</h4>
+                        ${ordersHtml}
+                    </div>
+                    <div>
+                        <h4 style="margin-bottom: 8px;">Order History (Last 20)</h4>
+                        ${historyHtml}
+                    </div>
+                `;
+                
+                container.appendChild(panel);
+            });
+        }
+        
+        function updateOrderAccountSelect() {
+            const select = document.getElementById('orderAccount');
+            select.innerHTML = '';
+            AppState.accounts.forEach(account => {
+                if (account.status === 'ready') {
+                    const option = document.createElement('option');
+                    option.value = account.id;
+                    option.textContent = account.name;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        function onOrderTypeChange() {
+            const type = document.getElementById('orderType').value;
+            const isMarket = type === 'market';
+            document.getElementById('priceField').style.display = isMarket ? 'none' : '';
+            document.getElementById('sizeField').style.display = isMarket ? 'none' : '';
+            document.getElementById('amountField').style.display = isMarket ? '' : 'none';
+        }
+
+        // Order Placement
+        async function placeOrder() {
+            const accountId = document.getElementById('orderAccount').value;
+            const outcome = document.getElementById('orderOutcome').value;
+            const side = document.getElementById('orderSide').value;
+            const type = document.getElementById('orderType').value;
+            const expiry = document.getElementById('orderExpiry').value;
+
+            if (!accountId) {
+                showToast('Please select an account', 'error');
+                return;
+            }
+
+            if (!AppState.eventGuid || !AppState.parentEventGuid) {
+                showToast('Please set both Event GUID and Sub-Event GUID first', 'error');
+                return;
+            }
+
+            const account = AppState.accounts.get(accountId);
+            if (!account || !account.token) {
+                showToast('Account not found or no token', 'error');
+                return;
+            }
+
+            let payload = {
+                event_guid: AppState.parentEventGuid,
+                sub_event_guid: AppState.eventGuid,
+                outcome: outcome.toUpperCase(),
+                side: side.toLowerCase(),
+                order_type: type.toLowerCase()
+            };
+
+            if (type === 'market') {
+                const amount = document.getElementById('orderAmount').value;
+                if (!amount || parseFloat(amount) <= 0) {
+                    showToast('Please enter amount for MARKET order', 'error');
+                    return;
+                }
+                payload.amount = amount;
+            } else {
+                const price = document.getElementById('orderPrice').value;
+                const size = document.getElementById('orderSize').value;
+                if (!price || !size) {
+                    showToast('Please enter price and size for LIMIT order', 'error');
+                    return;
+                }
+                const priceNum = parseFloat(price);
+                if (priceNum <= 0 || priceNum >= 1) {
+                    showToast('Price must be between 0 and 1', 'error');
+                    return;
+                }
+                payload.price = price;
+                payload.shares = size;
+                if (expiry) {
+                    payload.expire_at = expiry.replace('T', ' ') + ':00';
+                }
+            }
+
+            try {
+                showToast('Placing order...', 'info');
+                await apiPlaceOrder(account.token, payload);
+                showToast('Order placed successfully', 'success');
+                await fetchAccountData(accountId);
+                await fetchOrderBook();
+            } catch (error) {
+                // Error already shown by apiFetch
+            }
+        }
+        
+        async function cancelOrder(accountId, orderGuid) {
+            const account = AppState.accounts.get(accountId);
+            if (!account) return;
+            
+            try {
+                await apiCancelOrder(account.token, orderGuid);
+                showToast('Order cancelled', 'success');
+                await fetchAccountData(accountId);
+                await fetchOrderBook();
+            } catch (error) {
+                // Error already shown by apiFetch
+            }
+        }
+        
+        // Auto Refresh
+        function startAutoRefresh() {
+            if (AppState.refreshTimer) {
+                clearInterval(AppState.refreshTimer);
+            }
+
+            AppState.refreshTimer = setInterval(async () => {
+                if (AppState.eventGuid) {
+                    await fetchOrderBook();
+                }
+                for (const [id, account] of AppState.accounts) {
+                    if (account.status === 'ready' && AppState.eventGuid) {
+                        await fetchAccountData(id);
+                    }
+                }
+                document.getElementById('lastRefresh').textContent = `Last: ${new Date().toLocaleTimeString()}`;
+            }, AppState.refreshInterval);
+        }
+        
+        function stopAutoRefresh() {
+            if (AppState.refreshTimer) {
+                clearInterval(AppState.refreshTimer);
+                AppState.refreshTimer = null;
+            }
+        }
+        
+        // Persistence
+        function saveConfig() {
+            const accounts = [];
+            AppState.accounts.forEach(a => {
+                accounts.push({ id: a.id, name: a.name, token: a.token });
+            });
+            localStorage.setItem('td_config', JSON.stringify({
+                parentEventGuid: AppState.parentEventGuid,
+                eventGuid: AppState.eventGuid,
+                accounts
+            }));
+        }
+
+        function loadConfig() {
+            try {
+                const raw = localStorage.getItem('td_config');
+                if (!raw) return;
+                const cfg = JSON.parse(raw);
+
+                if (cfg.parentEventGuid) {
+                    AppState.parentEventGuid = cfg.parentEventGuid;
+                    document.getElementById('parentEventGuid').value = cfg.parentEventGuid;
+                }
+                if (cfg.eventGuid) {
+                    AppState.eventGuid = cfg.eventGuid;
+                    document.getElementById('eventGuid').value = cfg.eventGuid;
+                }
+                if (cfg.accounts && cfg.accounts.length > 0) {
+                    cfg.accounts.forEach(a => {
+                        AppState.accounts.set(a.id, {
+                            id: a.id, name: a.name, token: a.token,
+                            balances: null, openOrders: null, positions: null,
+                            orderHistory: null, status: 'ready', error: null
+                        });
+                    });
+                    renderAccountList();
+                    updateOrderAccountSelect();
+                }
+            } catch (e) {
+                console.error('Failed to load config:', e);
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('parentEventGuid').addEventListener('input', (e) => {
+            AppState.parentEventGuid = e.target.value.trim();
+            saveConfig();
+        });
+
+        document.getElementById('eventGuid').addEventListener('input', (e) => {
+            AppState.eventGuid = e.target.value.trim();
+            saveConfig();
+        });
+
+        document.getElementById('eventGuid').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                AppState.eventGuid = e.target.value.trim();
+                if (AppState.eventGuid) {
+                    fetchOrderBook();
+                }
+            }
+        });
+        
+        document.getElementById('autoRefresh').addEventListener('change', (e) => {
+            AppState.autoRefresh = e.target.checked;
+            if (AppState.autoRefresh) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+            }
+        });
+        
+        document.getElementById('refreshInterval').addEventListener('change', (e) => {
+            AppState.refreshInterval = parseInt(e.target.value);
+            if (AppState.autoRefresh) {
+                startAutoRefresh();
+            }
+        });
+        
+        // Initialize
+        loadConfig();
+        renderAccountList();
+    </script>
+</body>
+</html>
