@@ -938,7 +938,7 @@
                             <tr>
                                 <th>Outcome</th><th>Side</th><th>Type</th>
                                 <th>Price</th><th>Size</th>
-                                <th>Dealt Price</th><th>Dealt Size</th><th>Cost</th>
+                                <th>Dealt Price</th><th>Dealt Size</th><th>Cost</th><th>Fee</th><th>Ex.Rate</th><th>Price@Time</th>
                                 <th>Status</th><th>Time</th>
                             </tr>
                         </thead>
@@ -958,6 +958,9 @@
                                     <td>${dealedPrice > 0 ? '$' + dealedPrice.toFixed(4) : '-'}</td>
                                     <td>${parseFloat(o.dealed_size || 0).toFixed(2)}</td>
                                     <td>${parseFloat(o.dealed_cost || 0).toFixed(4)}</td>
+                                    <td>${parseFloat(o.dealed_fee || 0).toFixed(6)}</td>
+                                    <td>${o.exchange_rate || '-'}</td>
+                                    <td>${o.on_time_data || '-'}</td>
                                     <td style="color:${statusColor}">${o.status || '-'}</td>
                                     <td>${o.created_at || '-'}</td>
                                 </tr>`;
